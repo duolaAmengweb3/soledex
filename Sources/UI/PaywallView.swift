@@ -38,13 +38,24 @@ struct PaywallView: View {
             }
         }
         .screenBg()
+        .task { if pro.product == nil { await pro.load() } }
+        .onChange(of: pro.isPro) { _, unlocked in if unlocked { dismiss() } }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
+                if pro.isLoadingProduct { ProgressView("Loading App Store price…") }
+                if let error = pro.loadError {
+                    Text(error).font(.caption).foregroundStyle(Theme.inkMid)
+                    Button("Retry loading price") { Task { await pro.loadProduct() } }
+                        .disabled(pro.isLoadingProduct || pro.busy)
+                }
+                if let message = pro.message { Text(message).font(.caption).foregroundStyle(Theme.inkMid) }
                 Button { Task { if await pro.purchase() { dismiss() } } } label: {
-                    if pro.purchasing { ProgressView().tint(.white) } else { Text("Unlock Soledex Pro — \(pro.priceText) once") }
-                }.buttonStyle(BlazeButton()).disabled(pro.purchasing)
+                    if pro.purchasing { ProgressView().tint(.white) }
+                    else if let price = pro.priceText { Text("Unlock Soledex Pro — \(price) once") }
+                    else { Text("Price unavailable") }
+                }.buttonStyle(BlazeButton()).disabled(pro.busy || pro.isLoadingProduct || pro.product == nil)
                 HStack(spacing: 16) {
-                    Button("Restore") { Task { await pro.restore(); if pro.isPro { dismiss() } } }
+                    Button(pro.restoring ? "Restoring…" : "Restore") { Task { await pro.restore(); if pro.isPro { dismiss() } } }.disabled(pro.busy)
                     Link("Terms", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                     Link("Privacy", destination: URL(string: "https://duolaamengweb3.github.io/soledex/privacy.html")!)
                 }.font(.caption).foregroundStyle(Theme.inkLow)

@@ -12,9 +12,10 @@ struct SettingsView: View {
                     if store.isPro { Label("Soledex Pro — unlocked", systemImage: "crown.fill").foregroundStyle(Theme.accent) }
                     else {
                         Button { showPaywall = true } label: { Label("Unlock Soledex Pro", systemImage: "crown.fill").foregroundStyle(Theme.accent) }
-                        Button { Task { await pro.restore() } } label: { Label("Restore purchase", systemImage: "arrow.clockwise").foregroundStyle(Theme.ink) }
+                        Button { Task { await pro.restore() } } label: { Label(pro.restoring ? "Restoring…" : "Restore purchase", systemImage: "arrow.clockwise").foregroundStyle(Theme.ink) }.disabled(pro.busy)
                     }
                 }
+                if let message = pro.message { Section { Text(message).font(.caption) } }
                 Section {
                     Link(destination: URL(string: "https://duolaamengweb3.github.io/soledex/privacy.html")!) { Label("Privacy", systemImage: "hand.raised") }
                     Link(destination: URL(string: "https://duolaamengweb3.github.io/soledex/support.html")!) { Label("Support", systemImage: "envelope") }
